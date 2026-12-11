@@ -48,7 +48,9 @@ void main() {
     when(() => repo.all()).thenAnswer((_) async => [older, newer]);
     await container.read(workoutsProvider.notifier).save(newer);
 
-    verify(() => repo.save(newer)).called(1);
+    final saved =
+        verify(() => repo.save(captureAny())).captured.single as Workout;
+    expect((saved.id, saved.updatedAt != null), (newer.id, true));
     verify(() => repo.all()).called(2);
     expect(container.read(workoutsProvider).value, hasLength(2));
   });

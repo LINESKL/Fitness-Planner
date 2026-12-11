@@ -1,6 +1,7 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/ids.dart';
 import '../data/geolocator_location_service.dart';
 import '../data/my_gym_repositories.dart';
 import '../data/overpass_gym_search.dart';
@@ -37,7 +38,7 @@ class MyGymNotifier extends AsyncNotifier<Gym?> {
   Future<Gym?> build() => ref.read(myGymRepositoryProvider).get();
 
   Future<void> set(Gym? gym) async {
-    await ref.read(myGymRepositoryProvider).set(gym);
+    await ref.read(myGymRepositoryProvider).set(gym?.stamped(editStamp()));
     ref.invalidateSelf();
   }
 }

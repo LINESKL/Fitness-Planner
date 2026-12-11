@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/ids.dart';
 import '../../workout/domain/program.dart';
 import '../../workout/presentation/workout_providers.dart';
 
@@ -15,7 +16,9 @@ class TemplatesNotifier extends AsyncNotifier<List<WorkoutTemplate>> {
       ref.watch(programRepositoryProvider).templates();
 
   Future<void> save(WorkoutTemplate template) async {
-    await ref.read(programRepositoryProvider).saveTemplate(template);
+    await ref
+        .read(programRepositoryProvider)
+        .saveTemplate(template.stamped(editStamp()));
     ref.invalidateSelf();
     await future;
   }
@@ -37,7 +40,9 @@ class ProgramNotifier extends AsyncNotifier<Program> {
   Future<Program> build() => ref.watch(programRepositoryProvider).program();
 
   Future<void> save(Program program) async {
-    await ref.read(programRepositoryProvider).saveProgram(program);
+    await ref
+        .read(programRepositoryProvider)
+        .saveProgram(program.stamped(editStamp()));
     ref.invalidateSelf();
     await future;
   }

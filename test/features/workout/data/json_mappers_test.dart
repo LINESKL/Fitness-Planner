@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fitness_planner/features/gyms/domain/gym.dart';
 import 'package:fitness_planner/features/workout/data/json_mappers.dart';
 import 'package:fitness_planner/features/workout/domain/active_workout.dart';
 import 'package:fitness_planner/features/workout/domain/body.dart';
@@ -143,5 +144,52 @@ void main() {
       (true, true, SetType.normal, null),
       (false, false, SetType.failure, 9.0),
     ]);
+  });
+
+  test('метка updatedAt переживает JSON у всех синхронизируемых данных', () {
+    final at = DateTime.utc(2026, 12, 11, 20, 30);
+    final w = workoutFromJson(
+      workoutToJson(
+        Workout(
+          id: 'w',
+          title: 't',
+          startedAt: at,
+          finishedAt: at,
+          entries: const [],
+          updatedAt: at,
+        ),
+      ),
+    );
+    final t = templateFromJson(
+      templateToJson(
+        WorkoutTemplate(id: 't', name: 'n', exercises: const [], updatedAt: at),
+      ),
+    );
+    final p = programFromJson(
+      programToJson(Program(templateIds: const [], updatedAt: at)),
+    );
+    final b = bodyFromJson(
+      bodyToCloudJson(BodyEntry(id: 'b', date: at, weightKg: 1, updatedAt: at)),
+    );
+    final e = exerciseFromJson(
+      exerciseToJson(
+        Exercise(id: 'e', name: 'n', muscleGroup: 'm', updatedAt: at),
+      ),
+    );
+    final g = Gym.fromJson(
+      const Gym(id: 'g', name: 'n', lat: 1, lon: 2).stamped(at).toJson(),
+    );
+    expect([
+      w.updatedAt,
+      t.updatedAt,
+      p.updatedAt,
+      b.updatedAt,
+      e.updatedAt,
+      g.updatedAt,
+    ], List.filled(6, at));
+  });
+
+  test('старые данные без метки читаются', () {
+    expect(programFromJson({'templateIds': <String>[]}).updatedAt, isNull);
   });
 }

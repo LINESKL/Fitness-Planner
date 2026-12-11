@@ -21,18 +21,31 @@ class WorkoutTemplate {
     required this.id,
     required this.name,
     required this.exercises,
+    this.updatedAt,
   });
 
   final String id;
   final String name;
   final List<TemplateExercise> exercises;
+
+  /// Когда изменено пользователем (UTC); при слиянии с облаком побеждает новее.
+  final DateTime? updatedAt;
+
+  WorkoutTemplate stamped(DateTime at) =>
+      WorkoutTemplate(id: id, name: name, exercises: exercises, updatedAt: at);
 }
 
 /// Сплит — дни по кругу в заданном порядке.
 class Program {
-  const Program({required this.templateIds});
+  const Program({required this.templateIds, this.updatedAt});
 
   final List<String> templateIds;
+
+  /// Когда изменено пользователем (UTC); при слиянии с облаком побеждает новее.
+  final DateTime? updatedAt;
+
+  Program stamped(DateTime at) =>
+      Program(templateIds: templateIds, updatedAt: at);
 }
 
 /// Дни программы, которые реально существуют, в порядке программы.

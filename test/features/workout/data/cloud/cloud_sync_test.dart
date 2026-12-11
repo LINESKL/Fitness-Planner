@@ -99,6 +99,128 @@ void main() {
     expect((await doc('workouts/w1'))!['title'], 'Облако');
   });
 
+  group('побеждает более новая версия (updatedAt)', () {
+    final old = DateTime.utc(2026, 1, 1);
+    final fresh = DateTime.utc(2026, 1, 2);
+
+    Workout stamped(String title, DateTime? at) => Workout(
+      id: 'w1',
+      title: title,
+      startedAt: DateTime(2026, 1, 1, 10),
+      finishedAt: DateTime(2026, 1, 1, 11),
+      entries: const [],
+      updatedAt: at,
+    );
+
+    test('телефон новее — остаётся и уходит в облако', () async {
+      await cloud
+          .collection('workouts')
+          .doc('w1')
+          .set(workoutToJson(stamped('Облако', old)));
+      await workouts.save(stamped('Телефон', fresh));
+      await merge();
+      expect((await workouts.all()).single.title, 'Телефон');
+      expect((await doc('workouts/w1'))!['title'], 'Телефон');
+    });
+
+    test('облако новее — заменяет телефон', () async {
+      await cloud
+          .collection('workouts')
+          .doc('w1')
+          .set(workoutToJson(stamped('Облако', fresh)));
+      await workouts.save(stamped('Телефон', old));
+      await merge();
+      expect((await workouts.all()).single.title, 'Облако');
+    });
+
+    test('метка только у телефона — побеждает телефон', () async {
+      await cloud
+          .collection('workouts')
+          .doc('w1')
+          .set(workoutToJson(stamped('Облако', null)));
+      await workouts.save(stamped('Телефон', old));
+      await merge();
+      expect((await workouts.all()).single.title, 'Телефон');
+      expect((await doc('workouts/w1'))!['title'], 'Телефон');
+    });
+
+    test('замер: телефон новее — его вес и фото остаются', () async {
+      final date = DateTime(2026, 1, 1);
+      await cloud
+          .collection('body')
+          .doc('b1')
+          .set(
+            bodyToCloudJson(
+              BodyEntry(id: 'b1', date: date, weightKg: 79, updatedAt: old),
+            ),
+          );
+      await body.save(
+        BodyEntry(
+          id: 'b1',
+          date: date,
+          weightKg: 80,
+          photoPath: '/p.jpg',
+          updatedAt: fresh,
+        ),
+      );
+      await merge();
+      final e = (await body.all()).single;
+      expect((e.weightKg, e.photoPath), (80.0, '/p.jpg'));
+      expect((await doc('body/b1'))!['weightKg'], 80);
+    });
+
+    test('замер: облако новее — сохраняет свою метку', () async {
+      final date = DateTime(2026, 1, 1);
+      await cloud
+          .collection('body')
+          .doc('b1')
+          .set(
+            bodyToCloudJson(
+              BodyEntry(id: 'b1', date: date, weightKg: 79, updatedAt: fresh),
+            ),
+          );
+      await body.save(
+        BodyEntry(id: 'b1', date: date, weightKg: 80, updatedAt: old),
+      );
+      await merge();
+      expect((await body.all()).single.updatedAt, fresh);
+    });
+
+    test('программа: телефон новее — его порядок уходит в облако', () async {
+      await cloud
+          .meta('program')
+          .set(programToJson(Program(templateIds: ['t2'], updatedAt: old)));
+      await program.saveProgram(Program(templateIds: ['t1'], updatedAt: fresh));
+      await merge();
+      expect((await program.program()).templateIds, ['t1']);
+      expect((await doc('meta/program'))!['templateIds'], ['t1']);
+    });
+
+    test('мой зал: телефон новее — остаётся и уходит в облако', () async {
+      await cloud
+          .meta('gym')
+          .set(
+            const Gym(
+              id: 'osm-node-1',
+              name: 'Облачный',
+              lat: 1,
+              lon: 2,
+            ).stamped(old).toJson(),
+          );
+      await myGym.set(
+        const Gym(
+          id: 'osm-node-2',
+          name: 'Локальный',
+          lat: 3,
+          lon: 4,
+        ).stamped(fresh),
+      );
+      await merge();
+      expect((await myGym.get())!.id, 'osm-node-2');
+      expect((await doc('meta/gym'))!['id'], 'osm-node-2');
+    });
+  });
+
   test('избранное: объединение попадает в оба места', () async {
     await cloud.meta('favorites').set({
       'ids': ['a'],

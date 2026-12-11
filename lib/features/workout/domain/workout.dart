@@ -18,6 +18,7 @@ class Workout {
     required this.finishedAt,
     required this.entries,
     this.templateId,
+    this.updatedAt,
   });
 
   final String id;
@@ -26,6 +27,19 @@ class Workout {
   final DateTime startedAt;
   final DateTime finishedAt;
   final List<WorkoutEntry> entries;
+
+  /// Когда изменено пользователем (UTC); при слиянии с облаком побеждает новее.
+  final DateTime? updatedAt;
+
+  Workout stamped(DateTime at) => Workout(
+    id: id,
+    title: title,
+    templateId: templateId,
+    startedAt: startedAt,
+    finishedAt: finishedAt,
+    entries: entries,
+    updatedAt: at,
+  );
 
   /// Плоские логи для функций истории (`lastTime`, `totalVolume`…).
   List<ExerciseLog> get logs => [

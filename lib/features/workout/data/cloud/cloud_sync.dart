@@ -31,8 +31,9 @@ class LocalData {
   final MyGymRepository myGym;
 }
 
-/// Разовое слияние при входе: облако побеждает по id, чего нет в облаке —
-/// загружается. Запись идёт в локальные репозитории напрямую, не через обёртки.
+/// Разовое слияние при входе: при одинаковом id побеждает более новая версия
+/// (`updatedAt`; без метки — старше любой с меткой, при равенстве — облако).
+/// Чего нет в облаке — загружается. Запись идёт в локальные репозитории напрямую, не через обёртки.
 class CloudSync {
   CloudSync(this.local, this.cloud, {this.stillCurrent = _always});
 
@@ -82,21 +83,35 @@ class CloudSync {
     return {for (final d in snap.docs) d.id: d.data()};
   }
 
-  /// Общий ход: облачные документы → локально, локальные без пары → в облако.
+  /// Локальная версия новее облачной [cloudJson]?
+  static bool _localNewer(DateTime? local, Map<String, dynamic>? cloudJson) {
+    final remote = parseUpdatedAt(cloudJson?['updatedAt']);
+    return local != null && (remote == null || local.isAfter(remote));
+  }
+
+  /// Общий ход: более новая версия побеждает, локальные без пары → в облако.
   Future<void> _mergeCollection<T>({
     required String name,
     required List<T> localItems,
     required String Function(T) id,
+    required DateTime? Function(T) updatedAt,
     required Map<String, Object?> Function(T) toJson,
     required Future<void> Function(Map<String, dynamic> json) saveFromCloud,
   }) async {
     final remote = await _cloudDocs(name);
-    for (final json in remote.values) {
+    final mine = {for (final i in localItems) id(i): i};
+    for (final MapEntry(key: docId, value: json) in remote.entries) {
       _check();
-      await saveFromCloud(json);
+      final local = mine[docId];
+      if (local == null || !_localNewer(updatedAt(local), json)) {
+        await saveFromCloud(json);
+      }
     }
-    for (final item in localItems.where((i) => !remote.containsKey(id(i)))) {
-      _fire(cloud.collection(name).doc(id(item)).set(toJson(item)));
+    for (final item in localItems) {
+      final json = remote[id(item)];
+      if (json == null || _localNewer(updatedAt(item), json)) {
+        _fire(cloud.collection(name).doc(id(item)).set(toJson(item)));
+      }
     }
   }
 
@@ -104,6 +119,7 @@ class CloudSync {
     name: 'workouts',
     localItems: await local.workouts.all(),
     id: (w) => w.id,
+    updatedAt: (w) => w.updatedAt,
     toJson: workoutToJson,
     saveFromCloud: (j) => local.workouts.save(workoutFromJson(j)),
   );
@@ -112,20 +128,20 @@ class CloudSync {
     name: 'templates',
     localItems: await local.program.templates(),
     id: (t) => t.id,
+    updatedAt: (t) => t.updatedAt,
     toJson: templateToJson,
     saveFromCloud: (j) => local.program.saveTemplate(templateFromJson(j)),
   );
 
-  /// Порядок программы: облачный, если есть, иначе локальный уходит в облако.
+  /// Порядок программы: более новый; облачного нет — локальный уходит в облако.
   Future<void> _program() async {
-    final remote = await cloud.meta('program').get();
-    if (remote.exists) {
+    final remote = (await cloud.meta('program').get()).data();
+    final mine = await local.program.program();
+    if (remote != null && !_localNewer(mine.updatedAt, remote)) {
       _check();
-      await local.program.saveProgram(programFromJson(remote.data()!));
+      await local.program.saveProgram(programFromJson(remote));
     } else {
-      _fire(
-        cloud.meta('program').set(programToJson(await local.program.program())),
-      );
+      _fire(cloud.meta('program').set(programToJson(mine)));
     }
   }
 
@@ -136,19 +152,11 @@ class CloudSync {
       name: 'body',
       localItems: await local.body.all(),
       id: (b) => b.id,
+      updatedAt: (b) => b.updatedAt,
       toJson: bodyToCloudJson,
       saveFromCloud: (j) {
         final b = bodyFromJson(j);
-        return local.body.save(
-          BodyEntry(
-            id: b.id,
-            date: b.date,
-            weightKg: b.weightKg,
-            waistCm: b.waistCm,
-            chestCm: b.chestCm,
-            photoPath: photos[b.id],
-          ),
-        );
+        return local.body.save(b.withPhoto(photos[b.id]));
       },
     );
   }
@@ -157,6 +165,7 @@ class CloudSync {
     name: 'customExercises',
     localItems: await local.customExercises.all(),
     id: (e) => e.id,
+    updatedAt: (e) => e.updatedAt,
     toJson: exerciseToJson,
     saveFromCloud: (j) => local.customExercises.save(exerciseFromJson(j)),
   );
@@ -197,15 +206,16 @@ class CloudSync {
     }
   }
 
-  /// Зал: облачный (есть `id`), иначе локальный уходит в облако.
+  /// Зал: более новый; в облаке нет (или `{gym: null}`) — локальный уходит туда.
   Future<void> _myGym() async {
-    final remote = (await cloud.meta('gym').get()).data();
-    if (remote != null && remote['id'] != null) {
+    final data = (await cloud.meta('gym').get()).data();
+    final remote = data != null && data['id'] != null ? data : null;
+    final mine = await local.myGym.get();
+    if (remote != null && !_localNewer(mine?.updatedAt, remote)) {
       _check();
       await local.myGym.set(Gym.fromJson(remote));
       return;
     }
-    final mine = await local.myGym.get();
     if (mine != null) _fire(cloud.meta('gym').set(mine.toJson()));
   }
 }

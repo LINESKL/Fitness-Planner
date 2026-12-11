@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/ids.dart';
 import '../../../core/push_service.dart';
 import '../../auth/domain/auth_repository.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -223,7 +224,9 @@ class CustomExercisesNotifier extends AsyncNotifier<List<Exercise>> {
       ref.watch(customExerciseRepositoryProvider).all();
 
   Future<void> save(Exercise exercise) async {
-    await ref.read(customExerciseRepositoryProvider).save(exercise);
+    await ref
+        .read(customExerciseRepositoryProvider)
+        .save(exercise.stamped(editStamp()));
     ref.invalidateSelf();
     await future;
   }
@@ -303,7 +306,9 @@ class WorkoutsNotifier extends AsyncNotifier<List<Workout>> {
         ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
 
   Future<void> save(Workout workout) async {
-    await ref.read(workoutRepositoryProvider).save(workout);
+    await ref
+        .read(workoutRepositoryProvider)
+        .save(workout.stamped(editStamp()));
     ref.invalidateSelf();
     await future;
   }
@@ -490,7 +495,7 @@ class BodyEntriesNotifier extends AsyncNotifier<List<BodyEntry>> {
         ..sort((a, b) => a.date.compareTo(b.date));
 
   Future<void> save(BodyEntry entry) async {
-    await ref.read(bodyRepositoryProvider).save(entry);
+    await ref.read(bodyRepositoryProvider).save(entry.stamped(editStamp()));
     ref.invalidateSelf();
     await future;
   }

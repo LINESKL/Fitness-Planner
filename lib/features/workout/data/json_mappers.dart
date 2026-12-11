@@ -1,3 +1,4 @@
+import '../../gyms/domain/gym.dart' show parseUpdatedAt;
 import '../domain/active_workout.dart';
 import '../domain/body.dart';
 import '../domain/exercise.dart';
@@ -15,6 +16,8 @@ Json _cast(Object? value) => Map<String, Object?>.from(value! as Map);
 List<Json> _list(Object? value) => [for (final v in value! as List) _cast(v)];
 
 double? _double(Object? v) => (v as num?)?.toDouble();
+
+String? _at(DateTime? t) => t?.toIso8601String();
 
 Json setToJson(SetEntry s) => {
   'weight': s.weight,
@@ -43,6 +46,7 @@ Json workoutToJson(Workout w) => {
         'sets': [for (final s in e.sets) setToJson(s)],
       },
   ],
+  'updatedAt': ?_at(w.updatedAt),
 };
 
 Workout workoutFromJson(Json j) => Workout(
@@ -58,6 +62,7 @@ Workout workoutFromJson(Json j) => Workout(
         sets: [for (final s in _list(e['sets'])) setFromJson(s)],
       ),
   ],
+  updatedAt: parseUpdatedAt(j['updatedAt']),
 );
 
 Json templateToJson(WorkoutTemplate t) => {
@@ -72,6 +77,7 @@ Json templateToJson(WorkoutTemplate t) => {
         'repsMax': e.repsMax,
       },
   ],
+  'updatedAt': ?_at(t.updatedAt),
 };
 
 WorkoutTemplate templateFromJson(Json j) => WorkoutTemplate(
@@ -86,12 +92,17 @@ WorkoutTemplate templateFromJson(Json j) => WorkoutTemplate(
         repsMax: e['repsMax']! as int,
       ),
   ],
+  updatedAt: parseUpdatedAt(j['updatedAt']),
 );
 
-Json programToJson(Program p) => {'templateIds': p.templateIds};
+Json programToJson(Program p) => {
+  'templateIds': p.templateIds,
+  'updatedAt': ?_at(p.updatedAt),
+};
 
 Program programFromJson(Json j) => Program(
   templateIds: [for (final id in j['templateIds']! as List) id as String],
+  updatedAt: parseUpdatedAt(j['updatedAt']),
 );
 
 Json bodyToJson(BodyEntry b) => {
@@ -101,6 +112,7 @@ Json bodyToJson(BodyEntry b) => {
   'waistCm': b.waistCm,
   'chestCm': b.chestCm,
   'photoPath': b.photoPath,
+  'updatedAt': ?_at(b.updatedAt),
 };
 
 /// Замер для облака: фото остаётся только на телефоне.
@@ -113,6 +125,7 @@ BodyEntry bodyFromJson(Json j) => BodyEntry(
   waistCm: _double(j['waistCm']),
   chestCm: _double(j['chestCm']),
   photoPath: j['photoPath'] as String?,
+  updatedAt: parseUpdatedAt(j['updatedAt']),
 );
 
 Json exerciseToJson(Exercise e) => {
@@ -120,6 +133,7 @@ Json exerciseToJson(Exercise e) => {
   'name': e.name,
   'muscleGroup': e.muscleGroup,
   'imageUrl': e.imageUrl,
+  'updatedAt': ?_at(e.updatedAt),
 };
 
 Exercise exerciseFromJson(Json j) => Exercise(
@@ -127,6 +141,7 @@ Exercise exerciseFromJson(Json j) => Exercise(
   name: j['name']! as String,
   muscleGroup: j['muscleGroup']! as String,
   imageUrl: j['imageUrl'] as String?,
+  updatedAt: parseUpdatedAt(j['updatedAt']),
 );
 
 Json activeWorkoutToJson(ActiveWorkout w) => {
