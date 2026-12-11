@@ -164,7 +164,8 @@ class _Metric extends StatelessWidget {
               Text(
                 value,
                 maxLines: 1,
-                style: theme.textTheme.titleLarge?.copyWith(
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                   fontFeatures: tabularFigures,
                 ),
               ),

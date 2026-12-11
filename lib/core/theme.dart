@@ -10,6 +10,16 @@ abstract final class AppColors {
   static const accentOnLight = Color(0xFFC2410C);
 }
 
+/// Шкала скруглений: мелкие детали, поля и кнопки, карточки.
+abstract final class AppRadius {
+  static const small = 8.0;
+  static const medium = 12.0;
+  static const large = 16.0;
+}
+
+/// Узкий шрифт для цифр и заголовков (OFL, лежит в assets/fonts).
+const displayFont = 'Oswald';
+
 /// Числа (вес, повторы, таймер) — табличные цифры, чтобы не прыгали при вводе.
 const tabularFigures = [FontFeature.tabularFigures()];
 
@@ -62,19 +72,25 @@ final lightTheme = _theme(
 ThemeData _theme(ColorScheme scheme) {
   final base = ThemeData(colorScheme: scheme, useMaterial3: true);
   final text = base.textTheme;
-  const radius = BorderRadius.all(Radius.circular(14));
+  const radius = BorderRadius.all(Radius.circular(AppRadius.medium));
   const buttonText = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
 
   return base.copyWith(
     scaffoldBackgroundColor: scheme.surface,
     textTheme: text.copyWith(
+      displayLarge: text.displayLarge?.copyWith(fontFamily: displayFont),
+      displayMedium: text.displayMedium?.copyWith(fontFamily: displayFont),
+      displaySmall: text.displaySmall?.copyWith(fontFamily: displayFont),
+      headlineLarge: text.headlineLarge?.copyWith(fontFamily: displayFont),
       headlineMedium: text.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w800,
+        fontFamily: displayFont,
+        fontWeight: FontWeight.w600,
       ),
+      headlineSmall: text.headlineSmall?.copyWith(fontFamily: displayFont),
       titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
       titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
       labelSmall: text.labelSmall?.copyWith(
-        fontSize: 11,
+        fontSize: 12,
         letterSpacing: 0.8,
         fontWeight: FontWeight.w600,
         color: scheme.onSurfaceVariant,
@@ -88,8 +104,9 @@ ThemeData _theme(ColorScheme scheme) {
       centerTitle: false,
       // Размер задан явно: размеры textTheme подмешиваются позже, в Theme.
       titleTextStyle: TextStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.w800,
+        fontFamily: displayFont,
+        fontSize: 28,
+        fontWeight: FontWeight.w600,
         color: scheme.onSurface,
       ),
     ),
@@ -98,7 +115,7 @@ ThemeData _theme(ColorScheme scheme) {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(18)),
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.large)),
       ),
     ),
     // Высота 52, ширина по содержимому: во всю ширину кнопки растягивает раскладка.
@@ -120,24 +137,24 @@ ThemeData _theme(ColorScheme scheme) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: scheme.surfaceContainerHigh,
       border: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.medium)),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.medium)),
         borderSide: BorderSide(color: scheme.primary, width: 2),
       ),
     ),
     checkboxTheme: CheckboxThemeData(
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(5)),
+        borderRadius: BorderRadius.all(Radius.circular(4)),
       ),
       side: BorderSide(color: scheme.outline, width: 2),
     ),

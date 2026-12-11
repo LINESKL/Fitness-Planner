@@ -246,7 +246,7 @@ void main() {
     await tester.tap(find.text('Завершить'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Не сделано подходов: 5'), findsOneWidget);
+    expect(find.textContaining('Сделано 1 из 6 подходов'), findsOneWidget);
     await tester.tap(find.text('Продолжить'));
     await tester.pumpAndSettle();
     expect(containerOf(tester).read(activeWorkoutProvider), isNotNull);

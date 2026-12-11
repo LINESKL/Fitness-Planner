@@ -185,6 +185,8 @@ class _CalendarCardState extends State<_CalendarCard> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 4,
               crossAxisSpacing: 4,
+              // Клетки ниже квадрата: месяц не съедает пол-экрана.
+              childAspectRatio: 1.3,
               children: [
                 for (final d in _weekdays)
                   Center(
@@ -235,12 +237,12 @@ class _DayCell extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: trained ? onTap : null,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.small),
       child: Container(
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: trained ? scheme.primary : null,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.small),
           border: today && !trained
               ? Border.all(color: scheme.primary, width: 2)
               : null,

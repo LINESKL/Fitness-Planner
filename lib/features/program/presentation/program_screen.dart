@@ -130,7 +130,7 @@ class _DayCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.large),
         side: isNext
             ? BorderSide(color: scheme.primary, width: 1.5)
             : BorderSide.none,

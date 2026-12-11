@@ -40,16 +40,18 @@ class ActiveWorkoutScreen extends ConsumerWidget {
   /// «Завершить» из шапки: если остались подходы — переспросить.
   Future<void> _confirmFinish(BuildContext context, WidgetRef ref) async {
     final workout = ref.read(activeWorkoutProvider);
-    final left = workout == null
-        ? 0
-        : workout.exercises.expand((e) => e.sets).where((s) => !s.done).length;
-    if (left > 0) {
+    final sets = workout == null
+        ? const <WorkoutSet>[]
+        : workout.exercises.expand((e) => e.sets).toList();
+    final done = sets.where((s) => s.done).length;
+    if (done < sets.length) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Завершить тренировку?'),
           content: Text(
-            'Не сделано подходов: $left\nСохранятся только выполненные.',
+            'Сделано $done из ${sets.length} подходов.\n'
+            'Сохранятся только выполненные.',
           ),
           actions: [
             TextButton(
@@ -352,112 +354,128 @@ class _SetView extends ConsumerWidget {
       color: scheme.onSurfaceVariant,
     );
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+    // «Готово» прижата к низу — под большой палец; остальное прокручивается.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          exercise.name,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'подход ${c.set + 1} из ${exercise.sets.length} · '
-          '${previous.isEmpty ? 'ещё не делали' : 'в прошлый раз ${compactSets(previous)}'}',
-          style: muted,
-        ),
-        if (set.increased) ...[
-          const SizedBox(height: 12),
-          _Banner(
-            text:
-                'Все повторы сделаны — сегодня +${formatWeight(progressionStep)} кг',
-          ),
-        ],
-        if (note != null) ...[
-          const SizedBox(height: 8),
-          Text('Заметка: $note', style: muted),
-        ],
-        const SizedBox(height: 20),
-        Text('ВЕС, КГ', style: theme.textTheme.labelSmall),
-        const SizedBox(height: 6),
-        _Stepper(
-          value: formatWeight(set.weight),
-          valueKey: const Key('weight-value'),
-          less: 'Меньше вес',
-          more: 'Больше вес',
-          onLess: () => _edit(
-            ref,
-            weight: (set.weight - progressionStep).clamp(0, double.infinity),
-          ),
-          onMore: () => _edit(ref, weight: set.weight + progressionStep),
-          onTapValue: () => _enterWeight(context, ref, set),
-        ),
-        const SizedBox(height: 12),
-        Text('ПОВТОРЫ', style: theme.textTheme.labelSmall),
-        const SizedBox(height: 6),
-        _Stepper(
-          value: '${set.reps}',
-          less: 'Меньше повторов',
-          more: 'Больше повторов',
-          onLess: () => _edit(ref, reps: (set.reps - 1).clamp(0, 999)),
-          onMore: () => _edit(ref, reps: set.reps + 1),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            children: [
+              Text(
+                exercise.name,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'подход ${c.set + 1} из ${exercise.sets.length} · '
+                '${previous.isEmpty ? 'ещё не делали' : 'в прошлый раз ${compactSets(previous)}'}',
+                style: muted,
+              ),
+              if (set.increased) ...[
+                const SizedBox(height: 12),
+                _Banner(
+                  text:
+                      'Все повторы сделаны — сегодня +${formatWeight(progressionStep)} кг',
+                ),
+              ],
+              if (note != null) ...[
+                const SizedBox(height: 8),
+                Text('Заметка: $note', style: muted),
+              ],
+              const SizedBox(height: 20),
+              Text('ВЕС, КГ', style: theme.textTheme.labelSmall),
+              const SizedBox(height: 6),
+              _Stepper(
+                value: formatWeight(set.weight),
+                valueKey: const Key('weight-value'),
+                less: 'Меньше вес',
+                more: 'Больше вес',
+                onLess: () => _edit(
+                  ref,
+                  weight: (set.weight - progressionStep).clamp(
+                    0,
+                    double.infinity,
+                  ),
+                ),
+                onMore: () => _edit(ref, weight: set.weight + progressionStep),
+                onTapValue: () => _enterWeight(context, ref, set),
+              ),
+              const SizedBox(height: 12),
+              Text('ПОВТОРЫ', style: theme.textTheme.labelSmall),
+              const SizedBox(height: 6),
+              _Stepper(
+                value: '${set.reps}',
+                less: 'Меньше повторов',
+                more: 'Больше повторов',
+                onLess: () => _edit(ref, reps: (set.reps - 1).clamp(0, 999)),
+                onMore: () => _edit(ref, reps: set.reps + 1),
+              ),
+              const SizedBox(height: 16),
+              Row(
                 children: [
-                  for (final (j, s) in exercise.sets.indexed)
-                    _SetDot(
-                      number: j + 1,
-                      done: s.done,
-                      current: j == c.set,
-                      onTap: () => ref
-                          .read(activeWorkoutProvider.notifier)
-                          .update((w) => w.goTo(c.exercise, j)),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final (j, s) in exercise.sets.indexed)
+                          _SetDot(
+                            number: j + 1,
+                            done: s.done,
+                            current: j == c.set,
+                            onTap: () => ref
+                                .read(activeWorkoutProvider.notifier)
+                                .update((w) => w.goTo(c.exercise, j)),
+                          ),
+                      ],
                     ),
+                  ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () => _chooseType(context, ref),
+                    icon: const Icon(Icons.tune),
+                    label: Text(
+                      set.type == SetType.normal && set.rpe == null
+                          ? 'Тип'
+                          : [
+                              if (set.type != SetType.normal)
+                                setTypeNames[set.type],
+                              if (set.rpe != null)
+                                'RPE ${formatWeight(set.rpe!)}',
+                            ].join(' · '),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () =>
+                        _editNote(context, ref, exercise.name, note),
+                    icon: const Icon(Icons.sticky_note_2_outlined),
+                    label: const Text('Заметка'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            TextButton.icon(
-              onPressed: () => _chooseType(context, ref),
-              icon: const Icon(Icons.tune),
-              label: Text(
-                set.type == SetType.normal && set.rpe == null
-                    ? 'Тип'
-                    : [
-                        if (set.type != SetType.normal) setTypeNames[set.type],
-                        if (set.rpe != null) 'RPE ${formatWeight(set.rpe!)}',
-                      ].join(' · '),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(64),
+              textStyle: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            TextButton.icon(
-              onPressed: () => _editNote(context, ref, exercise.name, note),
-              icon: const Icon(Icons.sticky_note_2_outlined),
-              label: const Text('Заметка'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(60),
-            textStyle: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
+            onPressed: () => _done(context, ref),
+            child: const Text('Готово'),
           ),
-          onPressed: () => _done(context, ref),
-          child: const Text('Готово'),
         ),
       ],
     );
@@ -536,8 +554,8 @@ class _RestClock extends ConsumerWidget {
     return Text(
       formatDuration(ref.watch(restLeftProvider) ?? Duration.zero),
       style: theme.textTheme.displayLarge?.copyWith(
-        fontSize: 80,
-        fontWeight: FontWeight.w800,
+        fontSize: 96,
+        fontWeight: FontWeight.w600,
         color: theme.colorScheme.primary,
         fontFeatures: tabularFigures,
       ),
@@ -698,7 +716,7 @@ class _Banner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.medium),
       ),
       child: Text(text, style: TextStyle(color: scheme.onSecondaryContainer)),
     );
@@ -731,11 +749,11 @@ class _Stepper extends StatelessWidget {
     Widget button(String tooltip, IconData icon, VoidCallback onTap) =>
         IconButton.filledTonal(
           tooltip: tooltip,
-          iconSize: 28,
+          iconSize: 30,
           style: IconButton.styleFrom(
-            minimumSize: const Size(56, 56),
+            minimumSize: const Size(64, 64),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.medium),
             ),
           ),
           onPressed: onTap,
@@ -746,7 +764,7 @@ class _Stepper extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.large),
       ),
       child: Row(
         children: [
@@ -755,14 +773,14 @@ class _Stepper extends StatelessWidget {
             child: InkWell(
               key: valueKey,
               onTap: onTapValue,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.medium),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Text(
                   value,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+                  style: theme.textTheme.displayMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
                     fontFeatures: tabularFigures,
                   ),
                 ),

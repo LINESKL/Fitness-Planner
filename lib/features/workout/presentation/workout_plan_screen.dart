@@ -133,7 +133,7 @@ class WorkoutPlanScreen extends ConsumerWidget {
                               Text(e.name, style: theme.textTheme.titleMedium),
                               const SizedBox(height: 6),
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(3),
+                                borderRadius: BorderRadius.circular(4),
                                 child: LinearProgressIndicator(
                                   value: e.sets.isEmpty
                                       ? 0
